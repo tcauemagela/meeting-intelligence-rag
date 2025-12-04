@@ -1,0 +1,47 @@
+version: '3.8'
+
+# ===========================================
+# Simplified Stack - No external services needed!
+# SQLite and ChromaDB run locally inside containers
+# ===========================================
+
+services:
+  # ===========================================
+  # Backend API
+  # ===========================================
+  api:
+    build: ./backend
+    container_name: meeting-rag-api
+    ports:
+      - "8000:8000"
+    environment:
+      - NOTION_API_KEY=${NOTION_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key}
+      - DEBUG=${DEBUG:-true}
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data  # SQLite + ChromaDB stored here
+    restart: unless-stopped
+
+  # ===========================================
+  # Frontend (Streamlit)
+  # ===========================================
+  frontend:
+    build: ./frontend
+    container_name: meeting-rag-frontend
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      - api
+    volumes:
+      - ./frontend:/app
+    restart: unless-stopped
+
+# ===========================================
+# Data is stored in local ./data folder
+# No external databases needed!
+# ===========================================
